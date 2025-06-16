@@ -111,7 +111,62 @@
                 \paragraph{UART}
                 \paragraph{SPI Data Flash}
                 \paragraph{RF}
+                    \begin{itemize}
+                        \item DA14531 provides a 50 Ohms single RFIO port for Tx and Rx without requiring external balun or RF switch. The internal RF power amplifier provides Tx RF power from -19.5 dBm to +2.5 dBm.
+                        \item Working in 2.4 GHz  Bluetooth low energy.
+                    \end{itemize}
             
             \subsubsection{Sơ đồ tổng quát}
+                \begin{figure}[h]
+                    \centering
+                    \includegraphics[width=0.8\textwidth]{figures/DA14531_diagram.drawio.png}
+                    \caption{Sơ đồ tổng quát}
+                \end{figure}
+
             \subsubsection{Transmission line}
+                \begin{figure}[h]
+                    \centering
+                    \includegraphics[width=0.8\textwidth]{figures/pi_filter.png}
+                    \caption{Pi Filter Topology}
+                \end{figure}
+                Calculation tool: \url{https://www.electronics-tutorials.ws/tools/pi-pad-impedance-calculator.html}\par
+                
+                % Mạch Pi Filter sử dụng như mạch lọc, đồng thời có thể dùng để impedance matching.\par
+                Equation:
+                \begin{equation}
+                    f_c = \frac{1}{2\pi\sqrt{LC_{eqv}}}
+                \end{equation}
+
+                \begin{equation}
+                    C_{eqv} = \frac{C_1C_2}{C_1 + C_2}
+                \end{equation}
+
+                \begin{equation}
+                    Q = \frac{f_0}{BW} = \frac{f_0}{\Delta f}
+                \end{equation}
+
+                \begin{equation}
+                    X_{C_1} = \frac{Z_S}{Q}
+                \end{equation}
+
+                \begin{equation}
+                    X_{C_2} = \frac{Z_{ant}}{\sqrt{\frac{Z_{ant}}{Z_S}\left(1+Q^2\right) - 1}}
+                \end{equation}
+
+                \begin{equation}
+                    X_L = \frac{QR}{1+Q^2}\left[1 + \frac{1}{Q}\sqrt{\frac{Z_{ant}}{Z_S}\left(1+Q^2\right)-1}\right]
+                \end{equation}
+
+                \begin{equation}
+                    Z_{input} = \left\{\left[Z_{ant} // Z_{C_2}\right] + Z_L\right\} // Z_{C_1}
+                \end{equation}
+
+                
+                \begin{equation}
+                    Z_{input} = \left\{\left[\left(R_{ant}+jX_{ant}\right) // \left(\frac{1}{j\omega C_2}\right)\right] + j\omega L\right\} // \left(\frac{1}{j\omega C_1}\right)
+                \end{equation}
+
+                \begin{equation}
+                    Z_{input} = \left\{\left\{\left[\left(R_{ant}+jX_{ant}\right)^{-1} + \left(\frac{1}{j\omega C_2}\right)^{-1}\right]^{-1} + j\omega L\right\}^{-1} + \left(\frac{1}{j\omega C_1}\right)^{-1}\right\}^{-1}
+                \end{equation}
             \subsubsection{Antenna}
