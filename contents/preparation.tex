@@ -1,4 +1,4 @@
-\chapter{Chuẩn bị}
+\chapter{BLE SoC Module}
     \section{RF Design}
         \subsection{Basics}
             \begin{itemize}
@@ -15,6 +15,7 @@
 
             \newpage
         \subsection{Transmission Line}
+            {\small
             \begin{longtable}{|m{0.15\textwidth} p{0.2\textwidth} p{0.65\textwidth}|}
                 \hline
                 \textbf{Model Parameter} & \textbf{Origin} & \textbf{Comment} \\\hline
@@ -50,16 +51,32 @@
                 
                 \caption{Transmission Line Model Parameters and Sources}
             \end{longtable}
-            
+            }
 
-
-
-
-    \section{Bluetooth Low Energy (BLE) Module}
-        \subsection{Thông tin IC}
+    \section{BLE SoC DA14531 Module}
+        \subsection{Yêu cầu}
         \subsection{Thiết kế}
-            \subsubsection{IC recommendations}
-                \paragraph{Power}
+            \subsubsection{Sơ đồ khối tổng quát}
+                \begin{figure}[h]
+                    \centering
+                    \includegraphics[width=\textwidth]{figures/DA14531_diagram.drawio.png}
+                    \caption{Sơ đồ khối tổng quát của BLE SoC DA14531 Module}
+                \end{figure}
+            \subsubsection{Power}
+                \begin{figure}[h]
+                    \centering
+                    \includegraphics[width=0.8\textwidth]{figures/DA14531_power_mode.png}
+                    \caption{Kết nối nguồn cho Buck (trái), Boost (giữa) và Bypass (phải)}
+                \end{figure}
+                PMU của DA14531 cung cấp 3 chế độ nguồn: \textbf{Buck}, \textbf{Boost}, \textbf{Bypass}.
+                \begin{figure}[h]
+                    \centering
+                    \includegraphics[width=0.8\textwidth]{figures/DA14531_voltage_rail_table.png}
+                    \caption{Voltage rail và nguồn trong các chế độ PMU khác nhau}
+                \end{figure}
+            
+            \newpage
+            \subsubsection{Crystal Oscillator}
                 \paragraph{XTAL, 32 MHz (Y1)}
                     \begin{longtable}{|m{0.2\textwidth}|m{0.15\textwidth}|m{0.25\textwidth}|>{\centering\arraybackslash}m{0.075\textwidth}|>{\centering\arraybackslash}m{0.075\textwidth}|>{\centering\arraybackslash}m{0.075\textwidth}|>{\centering\arraybackslash}m{0.075\textwidth}|}
                         \hline
@@ -83,7 +100,23 @@
                         
                         \caption{XTAL32 MHz Oscillator - Recommended Operating Conditions}
                     \end{longtable}
-                
+
+                    Bộ dao động tinh thể 32 MHz (XTAL32M) có khả năng trimming. Tần số được trimming bởi hai dãy tụ điện biến thiên trên chip. Cả hai dãy tụ điện đều được điều khiển bởi cùng một thanh ghi 8 bit, CLK\_FREQ\_TRIM\_REG.\footnote{Không hỗ trợ cho XTAL, 32.768 kHz (Y2)}\par
+                    \begin{figure}[h]
+                        \centering
+                        \includegraphics[width=0.8\textwidth]{figures/DA14531_crystal_trimming.png}
+                        \caption{The Circuit of 32 MHz Crystal Oscillator}
+                    \end{figure}
+                    Trimming tinh thể (XTAL) để đạt được hiệu suất RF và mức tiêu thụ điện năng tối ưu.\par
+                    Không trimming tinh thể có thể dẫn đến RF không đạt tiêu chuẩn khi tính đến sự trôi tần số do nhiệt độ và tuổi thọ.\par
+                    Việc trimming tinh thể được PLT hỗ trợ đầy đủ, không cần thiết bị bên ngoài hay thực hiện thủ công.\par
+                    Crystal Trimming là một thuật toán lặp:
+                    \begin{enumerate}
+                        \item Đặt TRIM-value.
+                        \item Đo tần số thu được.
+                        \item Điều chỉnh giá trị TRIM cho đến khi Delta < 5 ppm.
+                    \end{enumerate}
+
                 \paragraph{XTAL, 32.768 kHz (Y2)}
                     \begin{longtable}{|m{0.2\textwidth}|m{0.15\textwidth}|m{0.25\textwidth}|>{\centering\arraybackslash}m{0.075\textwidth}|>{\centering\arraybackslash}m{0.075\textwidth}|>{\centering\arraybackslash}m{0.075\textwidth}|>{\centering\arraybackslash}m{0.075\textwidth}|}
                         \hline
@@ -105,25 +138,26 @@
                         
                         \caption{XTAL Oscillator 32kHz - Recommended Operating Conditions}
                     \end{longtable}
-
-                \paragraph{Reset}
-                \paragraph{JTAG}
-                \paragraph{UART}
-                \paragraph{SPI Data Flash}
-                \paragraph{RF}
-                    \begin{itemize}
-                        \item DA14531 provides a 50 Ohms single RFIO port for Tx and Rx without requiring external balun or RF switch. The internal RF power amplifier provides Tx RF power from -19.5 dBm to +2.5 dBm.
-                        \item Working in 2.4 GHz  Bluetooth low energy.
-                    \end{itemize}
-            
-            \subsubsection{Sơ đồ tổng quát}
+                    \textbf{Lưu ý:} DA14531 có thể không sử dụng tinh thể 32,768 kHz. Thay vào đó, bộ dao động RCX tích hợp được sử dụng.\par
+                    Trong hầu hết các ứng dụng, DA14531 có thể hoạt động với độ chính xác cao nhờ bộ dao động RC bên trong (RCX), do đó không cần sử dụng XTAL32k. Đối với các ứng dụng đòi hỏi độ chính xác/độ lệch cao hơn, chẳng hạn như đo thời gian, hãy cân nhắc sử dụng XTAL32k.\par
+            \subsubsection{Reset}
+                DA14531 bao gồm một chân reset (RST) đang hoạt động ở mức cao. Nó chứa một bộ lọc RC với điện trở $65k\Omega$ và một tụ điện $3.5pF$ để triệt tiêu strike. Nó cũng chứa một điện trở kéo xuống $25k\Omega$. Chân RST này cần được điều khiển bên ngoài bởi một transistor hiệu ứng trường (FET) hoặc một nút nhấn duy nhất được kết nối với VBAT. Độ trễ điển hình của chân RST nằm trong khoảng $2\mu s$.\par
+                Trong quá trình bật nguồn và trước khi boot, chân reset ở trạng thái hoạt động cao và được gán vào chân P0\_0. Đây là chân reset phần cứng. Sau khi boot, việc gán và vận hành chân reset được xử lý bằng phần mềm.\par
+                Khi boot, chân P0\_0 cũng được gán làm ngõ ra cho UART và SPI trong thời gian cần thiết từ mỗi bước khởi động. Vào cuối mỗi bước khởi động, chân P0\_0 lại được gán vào chân Reset.\footnote{Chi tiết quá trình boot trong \autoref{sec:booting-sequence}}\par
                 \begin{figure}[h]
                     \centering
-                    \includegraphics[width=0.8\textwidth]{figures/DA14531_diagram.drawio.png}
-                    \caption{Sơ đồ tổng quát}
+                    \includegraphics[width=0.8\textwidth]{figures/DA14531_reset_boot_table.png}
+                    \caption{Cấu hình P0\_0 trong quá trình Boot}
                 \end{figure}
-
-            \subsubsection{Transmission line}
+            
+            \subsubsection{JTAG}
+            \subsubsection{UART}
+            \subsubsection{SPI Data Flash}
+            \subsubsection{Radio Frequency (RF)}
+                \begin{itemize}
+                    \item DA14531 provides a 50 Ohms single RFIO port for Tx and Rx without requiring external balun or RF switch. The internal RF power amplifier provides Tx RF power from -19.5 dBm to +2.5 dBm.
+                    \item Working in 2.4 GHz  Bluetooth low energy.
+                \end{itemize}
                 \begin{figure}[h]
                     \centering
                     \includegraphics[width=0.8\textwidth]{figures/pi_filter.png}
@@ -169,4 +203,80 @@
                 \begin{equation}
                     Z_{input} = \left\{\left\{\left[\left(R_{ant}+jX_{ant}\right)^{-1} + \left(\frac{1}{j\omega C_2}\right)^{-1}\right]^{-1} + j\omega L\right\}^{-1} + \left(\frac{1}{j\omega C_1}\right)^{-1}\right\}^{-1}
                 \end{equation}
-            \subsubsection{Antenna}
+
+            \newpage
+            \subsubsection{R-Multiplexer}
+                \begin{figure}[h]
+                    \centering
+                    \includegraphics[width=0.9\textwidth]{figures/r-multiplexer-config.png}
+                    \caption{System Configuration for DA14531 DK PRO with a DA14531 FCGQFN24 PRO-DB}
+                \end{figure}
+                \newpage
+                \begin{figure}[h]
+                    \centering
+                    \includegraphics[width=0.9\textwidth]{figures/r-multiplexer-config_table.png}
+                    \caption{DA4531 FCGQFN24 PRO-DB Default Setup}
+                \end{figure}
+            
+            \newpage
+            \subsubsection{Booting Sequence}\label{sec:booting-sequence}
+                \begin{figure}[h]
+                    \centering
+                    \includegraphics[width=0.8\textwidth]{figures/DA14531_boot_sequence_table.png}
+                    \caption{Booting Sequence of DA14531}
+                \end{figure}    
+
+        \subsection{Layout Guidelines}
+            
+                
+%                 \begin{longtable}{|m{0.13\textwidth}|m{0.10\textwidth}|*{12}{>{\centering\arraybackslash}m{0.04\textwidth}|}}
+%                     \hline
+%                     \multirow{2}{*}{\textbf{Interfaces}} & \multirow{2}{*}{\textbf{Signals}} & \multicolumn{12}{c|}{\textbf{DA14531 FCGQFN24 PRO-DB Pin Connectivity}} \\
+%                     \cline{3-14}
+%                     & & \shortstack{\textbf{P0\_}\\\textbf{0}}
+%     & \shortstack{\textbf{P0\_}\\\textbf{1}}
+%     & \shortstack{\textbf{P0\_}\\\textbf{2}}
+%     & \shortstack{\textbf{P0\_}\\\textbf{3}}
+%     & \shortstack{\textbf{P0\_}\\\textbf{4}}
+%     & \shortstack{\textbf{P0\_}\\\textbf{5}}
+%     & \shortstack{\textbf{P0\_}\\\textbf{6}}
+%     & \shortstack{\textbf{P0\_}\\\textbf{7}}
+%     & \shortstack{\textbf{P0\_}\\\textbf{8}}
+%     & \shortstack{\textbf{P0\_}\\\textbf{9}}
+%     & \shortstack{\textbf{P0\_}\\\textbf{10}}
+%     & \shortstack{\textbf{P0\_}\\\textbf{11}} \\\hline
+% \multirow{11}{*}{\shortstack{PRO-MB\\signals}}
+%     & P2\_0 & R1 & & & & & & & & & & & \\ \cline{2-14}
+%     & P2\_1 & & R2 & & & & & & & & & & \\ \cline{2-14}
+%     & P2\_2 & & & R3 & & & & & & & & & \\ \cline{2-14}
+%     & P2\_3 & & & & R4 & & & & & & & & \\ \cline{2-14}
+%     & P2\_4 & & & & & R5 & & & & & & & \\ \cline{2-14}
+%     & P2\_5 & & & & & & R6 & & & & & & \\ \cline{2-14}
+%     & P2\_6 & & & & & & & R7 & & & & & \\ \cline{2-14}
+%     & P2\_7 & & & & & & & & R8 & & & & \\ \cline{2-14}
+%     & P2\_8 & & & & & & & & & R9 & & & \\ \cline{2-14}
+%     & P2\_9 & & & & & & & & & & R10 & & \\ \cline{2-14}
+%     & P3\_0 & & & & & & & & & & & R11 & \\ \cline{2-14}
+%     & P3\_1 & & & & & & & & & & & & R12 \\ \hline
+% \multirow{4}{*}{UART}
+%     & UTX & & R23 & & & & & & R28 & & & & \\ \cline{2-14}
+%     & URX & R27 & R24 & & & & & & R29 & & & & \\ \cline{2-14}
+%     & URTS & & & & & & & & & & & & \\ \cline{2-14}
+%     & UCTS & & & & & R25 & & & & & & & \\ \hline
+% \multirow{4}{*}{\shortstack{SPI Data\\Flash}}
+%     & MOSI & & & & & & & & & R22 & & & \\ \cline{2-14}
+%     & MISO & & & & & & & & & & R21 & & \\ \cline{2-14}
+%     & SCS & & & & & & & & & & & R20 & \\ \cline{2-14}
+%     & SCL & & & & & & & & & & & & R19 \\ \hline
+% \multirow{2}{*}{JTAG}
+%     & SWCLK & & & & & & & & & & & & R14 \\ \cline{2-14}
+%     & SWDIO & R32 & & & R15 & & & & & & & & R31 \\ \hline
+% \multirow{2}{*}{\shortstack{XTAL\\32K}}
+%     & XT32Kp & & & & & & & & & & & Y2 & \\ \cline{2-14}
+%     & XT32Km & & & & & & & & & & & & Y2 \\ \hline
+% \multirow{4}{*}{Other}
+%     & RESET & & & & & & & & & & & R30 & R13 \\ \cline{2-14}
+%     & BUTTON & & & & & & & & & & & & R17 \\ \cline{2-14}
+%     & LED & & & & & & & & & & & & R16 \\ \cline{2-14}
+%     & SW\_TRIG & & & & & & & & & & & & R18 \\ \hline
+%                 \end{longtable}
